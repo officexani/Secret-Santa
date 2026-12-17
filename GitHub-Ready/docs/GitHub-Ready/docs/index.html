@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secret Santa</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 36%,#fffdf6,#f6f1e6);color:#163e33;min-height:100svh;display:grid;place-items:center;text-align:center;font:16px system-ui}
+main{width:min(360px,88vw);padding:24px 0}
+svg{width:290px;max-width:100%;display:block;margin:auto;overflow:visible}
+h1{font: bold clamp(42px,12vw,58px) Georgia;letter-spacing:-3px;margin:5px 0 10px}
+p,small{color:#546960}p{margin:0 0 28px}
+input,button{width:100%;font:inherit;border-radius:17px;padding:17px 20px}
+input{border:1px solid #ddd9cd;background:#fffdf9;outline-color:#296452;color:inherit}
+button{margin-top:12px;background:#174e3c;color:white;font-weight:650;border:none;box-shadow:0 4px #0a3326,0 9px 16px #163e331c;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:none}
+button:disabled{opacity:.7}
+small{display:block;margin-top:24px;font-size:13px}
+output{display:block;font:bold 34px Georgia;overflow-wrap:anywhere;color:#ae3129}
+</style><style>.stage{width:min(290px,100%);aspect-ratio:300/244;position:relative;margin:auto;perspective:650px}
+.stage svg{width:100%;transition:.35s}
+.rolling svg,.won svg{opacity:0;transform:translateY(30px) scale(.4)}
+.machine{position:absolute;inset:0;opacity:0;transform:scale(.4);transition:.35s;pointer-events:none}
+.rolling .machine,.won .machine{opacity:1;transform:none}
+.globe{position:absolute;width:66%;aspect-ratio:1;left:17%;top:3%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d8ece5 58%,#8eb3ab);box-shadow:inset 0 -10px 20px #234c494d,0 0 0 3px white,0 6px 12px #17332d48;perspective:520px}
+.globe:after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse 22% 10% at 45% 12%,#fffe,transparent),radial-gradient(circle at 50% 47%,transparent 58%,#fffa 68%,transparent 71%);transform:rotate(-30deg)}
+.base{position:absolute;bottom:6%;left:24%;width:52%;height:20%;background:linear-gradient(90deg,#81221c,#ff6a51 28%,#dc3829 65%,#91211b);border-radius:50% 50% 25% 25%;box-shadow:0 5px #e6a33d,0 13px 14px #48231140}
+.rotor{position:absolute;inset:0;transform-style:preserve-3d}
+.ball,.winner{position:absolute;left:40%;top:40%;width:20%;height:20%;border-radius:50%;background:radial-gradient(circle at 30% 23%,white,transparent 17%),radial-gradient(circle at 36% 30%,var(--light),var(--color) 56%,#421915 115%);box-shadow:inset -3px -5px 7px #32190d32}
+.winner{--light:#fff4a2;--color:#ffb730;left:35%;top:25%;width:30%;height:auto;aspect-ratio:1;display:grid;place-items:center;color:#883716;font:bold 34px Georgia;transform:scale(0);transition:.55s cubic-bezier(.2,1.55,.4,1)}
+.won .winner{transform:scale(1.35);box-shadow:0 10px 18px #59350055}
+.won .rotor{opacity:.35;transition:.4s}
+@media(prefers-reduced-motion:reduce){.stage *{transition:none!important}}
+.picker{position:relative;text-align:left}
+.picker:after{content:"⌄";position:absolute;right:20px;top:12px;font-size:20px;pointer-events:none}
+#choices{max-height:min(32vh,240px);overflow:auto;background:#fffdf9;border:1px solid #ddd9cd;border-radius:15px;margin-top:5px;padding:5px;box-shadow:0 5px 12px #163e3310}
+#choices div{padding:10px 14px;border-radius:10px}
+[role=option]{cursor:pointer}
+[role=option]:hover,[aria-selected=true]{background:#e1efe6}
+button.quiet,button.quiet:active{background:none;color:#546960;box-shadow:none;font-size:14px;padding:10px;width:auto}
+button.quiet:hover{text-decoration:underline}
+dialog{width:min(390px,92vw);border:0;border-radius:24px;padding:26px;background:#fffdf6;color:#163e33;box-shadow:0 18px 60px #12271c40}
+dialog::backdrop{background:#14352b80;backdrop-filter:blur(5px)}
+dialog h2{font:bold 30px Georgia;margin:0 0 14px}
+dialog p{margin-bottom:16px}
+#confirmReset{background:#ae3129;box-shadow:0 4px #76231d}
+#resetError{color:#ae3129;font-size:14px;margin-top:8px}
+
+/* Motion follows the draw, with no continuous movement during name entry. */
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-1.5deg)}}
+@keyframes twinkle{50%{opacity:.3}}
+@keyframes unfold{from{opacity:0;transform:translateY(-5px) scaleY(.94)}}
+@keyframes reveal{0%{opacity:0;transform:translateY(14px) scale(.89)}70%{transform:scale(1.045)}100%{opacity:1;transform:none}}
+@keyframes scatter{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--turn))}}
+@keyframes shine{from{left:-50%}to{left:130%}}
+@media(prefers-reduced-motion:no-preference){
+  main>.stage,main>h1,main>#hint,main>form,main>small,main>#reset{animation:arrive .46s ease-out backwards}
+  main>h1{animation-delay:.08s}
+  main>#hint{animation-delay:.13s}
+  main>form{animation-delay:.18s}
+  main>small,main>#reset{animation-delay:.24s}
+  body:not(:focus-within) .stage:not(.rolling):not(.won) svg{animation:bob 4s ease-in-out infinite}
+  svg use{animation:twinkle 2s ease-in-out infinite alternate}
+  svg use:nth-of-type(2){animation-delay:-1s}
+  .picker:after,button,input,[role=option]{transition:transform .18s,background-color .2s,box-shadow .2s}
+  .picker:has([aria-expanded=true]):after{transform:rotate(180deg)}
+  input:focus{box-shadow:0 0 0 5px #29645214}
+  #choices:not([hidden]){transform-origin:top;animation:unfold .17s ease-out}
+  button:not(.quiet):enabled:hover:not(:active){transform:translateY(-2px)}
+  main>form button{position:relative;overflow:hidden}
+  main>form button:disabled:after{content:'';position:absolute;inset:0 auto 0 -50%;width:33%;transform:skew(-20deg);background:linear-gradient(90deg,transparent,#ffffff35,transparent);animation:shine 1.15s infinite}
+  output:not(:empty),dialog[open]{animation:reveal .4s ease-out}
+  #hideMatch{animation:arrive .36s .16s backwards}
+  .won .spark{position:absolute;left:49%;top:44%;width:6px;height:10px;border-radius:2px;pointer-events:none;opacity:0;animation:scatter 1.15s .17s cubic-bezier(.12,.68,.32,1) both}
+}
+</style>
+<main>
+<svg viewBox="0 0 300 244" aria-hidden="true">
+<defs>
+<linearGradient id="red" x2=".4" y2="1"><stop stop-color="#ff7863"/><stop offset="1" stop-color="#ce2924"/></linearGradient>
+<linearGradient id="dark" x2="1" y2=".5"><stop stop-color="#cc3123"/><stop offset="1" stop-color="#9d171d"/></linearGradient>
+<linearGradient id="gold" x2=".9" y2=".3"><stop stop-color="#ffa735"/><stop offset=".48" stop-color="#ffe395"/><stop offset="1" stop-color="#ed8a21"/></linearGradient>
+<filter id="blur" x="-50%" y="-150%" width="200%" height="400%"><feGaussianBlur stdDeviation="8"/></filter>
+<path id="star" d="M0 -13Q1 0 10 0Q1 1 0 13Q-1 1 -10 0Q-1 0 0 -13" fill="url(#gold)"/>
+</defs>
+<ellipse cx="151" cy="212" rx="91" ry="10" fill="#633b18" opacity=".23" filter="url(#blur)"/>
+<use href="#star" x="40" y="91"/><use href="#star" x="239" y="46"/><use href="#star" transform="translate(255 161) scale(.7)"/>
+<g stroke-linejoin="round" stroke-width="9">
+<path fill="url(#red)" stroke="url(#red)" d="M72 106L163 132V211L72 183Z"/>
+<path fill="url(#dark)" stroke="url(#dark)" d="M163 132L228 100V180L163 211Z"/>
+<path fill="#7b1017" opacity=".42" d="M68 110L163 136L232 104V117L163 150L68 122Z"/>
+<path fill="#ffd378" d="M101 126L127 134V205L101 197Z"/>
+<path fill="#e48a23" d="M185 137L205 127V196L185 206Z"/>
+<path fill="url(#red)" stroke="url(#red)" d="M64 87L164 115V139L64 110Z"/>
+<path fill="url(#dark)" stroke="url(#dark)" d="M164 115L236 82V106L164 139Z"/>
+<path fill="#ff8066" stroke="#ff8066" d="M64 86L139 54L236 81L164 115Z"/>
+<path fill="url(#gold)" d="M97 100L171 58L198 66L124 108V132L97 124Z"/>
+<path fill="url(#gold)" d="M88 71L185 108V134L207 123V97L110 62Z"/>
+<path fill="#bc6017" stroke="url(#gold)" stroke-width="14" d="M148 80C42 68 104 -11 148 80C173 -14 251 53 148 80Z"/>
+<rect x="132" y="60" width="34" height="29" rx="12" fill="url(#gold)"/>
+</g></svg>
+<h1>Secret Santa</h1>
+<p id="hint">Enter your name to draw a gift recipient.</p>
+<form><div class="picker"><input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="choices" required maxlength="100" aria-label="Your full name" placeholder="Your full name" autocomplete="off"><div id="choices" role="listbox" aria-label="Participants" hidden></div></div><button><svg aria-hidden="true" style="display:inline-block;width:20px;vertical-align:middle;margin-right:8px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4"/></svg>Shuffle</button></form>
+<output aria-live="polite"></output>
+<small role="status"></small>
+<button id="reset" class="quiet" type="button">↻ Reset everyone</button>
+<dialog aria-labelledby="resetTitle">
+<form id="resetForm">
+<h2 id="resetTitle">Reset everyone?</h2>
+<p id="scope">This clears every pair and unlocks all players. You can’t undo it.</p>
+<input type="password" id="secret" placeholder="Organizer secret" aria-label="Organizer secret" autocomplete="off">
+<div id="resetError" role="alert"></div>
+<button id="confirmReset">Reset everyone</button>
+<button type="button" class="quiet" id="cancelReset" autofocus>Cancel</button>
+</form>
+</dialog>
+</main>
+<script>
+const ENDPOINT = "https://officexani-secret-santa-14.officexani.workers.dev";
+const participants = [
+  'Aniruddha Mistry', 'Surajit Manna', 'Pritha Dutta', 'Madhabi Parui',
+  'Priyanka Mahali', 'Susmita Mondal', 'Sarita Gazi', 'Priyanka Shaw',
+  'Soumabrati Mandal', 'Bivash Roy', 'Priyanka Satra', 'Bisakha Das',
+  'Mitali Hazra', 'Soma Chatterjee'
+]
+globalThis.santaNames=participants
+
+
+</script>
+<script>
+function key(name) {
+  return name.trim().replace(/\s+/g,' ').toLowerCase()
+}
+function draw(names, state, name, token) {
+  const keys = names.map(key)
+  if (names.length < 2 || new Set(keys).size !== names.length)
+    return {error:'The organizer needs to provide at least two distinct names and remove duplicates.'}
+  const i = keys.indexOf(key(name))
+  if (i < 0) return {error:'Name not found. Check the spelling and try again.'}
+  if (!state.order) {
+    state.order = names.map((_,i)=>i)
+    // Sattolo shuffle creates a single cycle without fixed points.
+    for(let j=names.length-1;j>0;j--){
+      const k=Math.floor(Math.random()*j)
+      ;[state.order[j],state.order[k]]=[state.order[k],state.order[j]]
+    }
+    state.claims = {}
+    state.keys = keys
+  }
+  if(JSON.stringify(keys)!==JSON.stringify(state.keys))
+    return {error:'The list changed. Ask the organizer to restore it or reset the round.'}
+  if(state.claims[i] && state.claims[i]!==token)
+    return {error:'Already drawn. Use the original browser to see your match.'}
+  state.claims[i]=token
+  return {recipient:names[state.order[i]]}
+}
+function lockedDraw(names,state,name,token,ip){
+  if(!ip)return {error:'Cannot verify your network.'}
+  state.networks ||= {}
+  const i=names.findIndex(n=>key(name)===key(n))
+  if((state.networks[ip]!==undefined && state.networks[ip]!==i) ||
+    Object.entries(state.claims||{}).some(([j,t])=>t===token && Number(j)!==i))
+    return {error:'This network or browser has already played this round.'}
+  const result=draw(names,state,name,token)
+  if(result.recipient)state.networks[ip]=i
+  return result
+}
+globalThis.santaDraw=lockedDraw
+
+</script>
+<script>
+const gift=document.querySelector('svg')
+const stage=document.createElement('div')
+stage.className='stage'
+stage.setAttribute('aria-hidden','true')
+gift.before(stage)
+stage.append(gift)
+stage.insertAdjacentHTML('beforeend','<div class="machine"><div class="base"></div><div class="globe"><div class="rotor"></div></div><div class="winner">★</div></div>')
+const rotor=stage.querySelector('.rotor')
+const colors=[['#ff9585','#eb3728'],['#fff499','#ffb52b'],['#87dcc3','#147459'],['#ffffff','#f4dfbc']]
+const balls=Array.from({length:18},(_,i)=>{
+  const ball=document.createElement('div')
+  ball.className='ball'
+  ball.style.setProperty('--light',colors[i%4][0])
+  ball.style.setProperty('--color',colors[i%4][1])
+  rotor.append(ball)
+  return ball
+})
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let frame
+function spin(){
+  stage.className='stage rolling'
+  const start=performance.now()
+  function tick(now){
+    const t=reduced.matches?0:(now-start)/1000
+    const radius=rotor.clientWidth*.36
+    const angle=t*3.8
+    const s=Math.sin(angle),c=Math.cos(angle)
+    balls.forEach((ball,i)=>{
+      const y=(i+.5)/balls.length*2-1
+      const r=Math.sqrt(1-y*y)
+      const phase=i*2.4+t*2.7
+      const x=r*Math.cos(phase),z=r*Math.sin(phase)
+      ball.style.transform='translate3d('+radius*x+'px,'+radius*(y*c-z*s)+'px,'+radius*(z*c+y*s)+'px)'
+    })
+    if(!reduced.matches)frame=requestAnimationFrame(tick)
+  }
+  tick(start)
+}
+function stopSpin(won){
+  cancelAnimationFrame(frame)
+  stage.className=won?'stage won':'stage'
+}
+
+if(!reduced.matches){
+  for(let i=0;i<28;i++){
+    const spark=document.createElement('i')
+    const angle=i*2*Math.PI/28
+    const radius=i%2?105:145
+    spark.className='spark'
+    spark.style.backgroundColor=['#e04937','#e3a22b','#237456','#ff9775'][i%4]
+    spark.style.setProperty('--dx',Math.round(Math.cos(angle)*radius)+'px')
+    spark.style.setProperty('--dy',Math.round(Math.sin(angle)*radius*.85)+'px')
+    spark.style.setProperty('--turn',(i%2?1:-1)*(120+i*13)+'deg')
+    stage.append(spark)
+  }
+}
+
+</script><script>
+const form=document.querySelector('form'), field=form.querySelector('input'), button=form.querySelector('button'), statusLine=document.querySelector('small')
+const list=document.querySelector('#choices')
+let active=-1
+function closeList(){
+  list.hidden=true
+  active=-1
+  field.setAttribute('aria-expanded','false')
+  field.removeAttribute('aria-activedescendant')
+}
+function choose(name){
+  field.value=name
+  closeList()
+}
+function showList(){
+  closeList()
+  list.replaceChildren()
+  const matches=participants.filter(name=>key(name).includes(key(field.value)))
+  matches.forEach((name,i)=>{
+    const option=document.createElement('div')
+    option.id='person-'+i
+    option.setAttribute('role','option')
+    option.textContent=name
+    option.onmousedown=e=>e.preventDefault()
+    option.onclick=()=>choose(name)
+    list.append(option)
+  })
+  if(!matches.length)list.append('No matching names')
+  list.hidden=false
+  list.scrollTop=0
+  field.setAttribute('aria-expanded','true')
+}
+field.onfocus=field.onclick=field.oninput=showList
+document.addEventListener('click',e=>{if(!e.target.closest('.picker'))closeList()})
+field.addEventListener('keydown',e=>{if(e.key==='Tab')closeList()})
+field.onkeydown=e=>{
+  if(e.key==='Escape')return closeList()
+  if(e.key==='Enter'&&!list.hidden && (active>=0||list.children.length===1)){
+    e.preventDefault()
+    return choose(list.children[Math.max(0,active)].textContent)
+  }
+  if(!['ArrowUp','ArrowDown'].includes(e.key))return
+  e.preventDefault()
+  if(list.hidden)showList()
+  const n=list.children.length
+  if(!n)return
+  active=e.key==='ArrowDown'?(active+1)%n:(active<=0?n-1:active-1)
+  Array.from(list.children).forEach((item,i)=>item.setAttribute('aria-selected',i===active))
+  field.setAttribute('aria-activedescendant',list.children[active].id)
+  list.children[active].scrollIntoView({block:'nearest'})
+}
+statusLine.textContent=ENDPOINT?'One draw per name, browser and public IP.':'Local preview · Draws saved on this browser only'
+form.onsubmit=async event=>{
+  event.preventDefault()
+  if(button.disabled || !field.value.trim()) return
+  if(!participants.some(n=>key(n)===key(field.value))){statusLine.textContent='Select your full name from the list.';field.focus();showList();return}
+  closeList()
+  resetButton.disabled=button.disabled=field.disabled=true
+  spin()
+  statusLine.textContent='Shuffling…'
+  const delay=new Promise(resolve=>setTimeout(resolve,reduced.matches?0:2100))
+  try {
+    const name=field.value.trim()
+    const id='santa-browser:'+ENDPOINT
+    const token=localStorage.getItem(id)||crypto.randomUUID()
+    localStorage.setItem(id,token)
+    let result
+    if(ENDPOINT){
+      const response=await fetch(ENDPOINT,{method:'POST',body:JSON.stringify({name,token}),signal:AbortSignal.timeout(20000)})
+      result=await response.json()
+    }else{
+
+      const state=JSON.parse(localStorage.getItem('santaLockedPreview')||'{}')
+      result=lockedDraw(participants,state,name,token,'preview')
+      localStorage.setItem('santaLockedPreview',JSON.stringify(state))
+    }
+    if(result.error){statusLine.textContent=result.error;return}
+    if(!result.recipient) throw Error()
+    await delay
+    stopSpin(true)
+    if(!reduced.matches) await new Promise(resolve=>setTimeout(resolve,460))
+    form.hidden=true
+    document.querySelector('#hint').textContent='You’re buying a gift for'
+    document.querySelector('output').textContent=result.recipient
+    statusLine.textContent='Draw locked · Keep it secret!'
+    const hide=document.createElement('button')
+    hide.id='hideMatch'
+    hide.textContent='Hide my match'
+    hide.onclick=()=>location.reload()
+    form.after(hide)
+  }catch{
+    statusLine.textContent='Couldn’t load your draw. Allow browser storage and retry in this browser.'
+  }finally{
+    resetButton.disabled=button.disabled=field.disabled=false
+    stopSpin(form.hidden)
+  }
+}
+
+
+
+
+
+const resetButton=document.querySelector('#reset')
+const modal=document.querySelector('dialog')
+const secret=document.querySelector('#secret')
+const warning=document.querySelector('#resetError')
+const confirmReset=document.querySelector('#confirmReset')
+const cancelReset=document.querySelector('#cancelReset')
+secret.hidden=!ENDPOINT
+secret.required=!!ENDPOINT
+if(!ENDPOINT)document.querySelector('#scope').textContent='This clears all preview pairs and locks in this browser. You can’t undo it.'
+resetButton.onclick=()=>{
+  closeList()
+  warning.textContent=''
+  modal.showModal()
+}
+cancelReset.onclick=()=>modal.close()
+modal.onclose=()=>{secret.value=''}
+modal.oncancel=e=>{if(confirmReset.disabled)e.preventDefault()}
+document.querySelector('#resetForm').onsubmit=async e=>{
+  e.preventDefault()
+  if(confirmReset.disabled)return
+  confirmReset.disabled=cancelReset.disabled=true
+  warning.textContent=''
+  try{
+    if(ENDPOINT){
+      const response=await fetch(ENDPOINT.replace(/\/$/,'')+'/reset',{
+        method:'POST',headers:{Authorization:'Bearer '+secret.value},
+        signal:AbortSignal.timeout(15000)
+      })
+      const result=await response.json()
+      if(result.error==='Unauthorized'){
+        warning.textContent='Incorrect organizer secret.'
+        secret.select()
+        return
+      }
+      if(!response.ok || result.reset!==true)throw Error()
+    }else{
+      localStorage.removeItem('santaLockedPreview')
+    }
+    modal.close()
+    form.hidden=false
+    field.value=''
+    document.querySelector('output').textContent=''
+    document.querySelector('#hint').textContent='Enter your name to draw a gift recipient.'
+    document.querySelector('#hideMatch')?.remove()
+    stopSpin(false)
+    statusLine.textContent=ENDPOINT?'Everyone can draw again.':'Preview reset. You can draw again.'
+  }catch{
+    warning.textContent='Couldn’t confirm the reset. Check your connection.'
+  }finally{
+    confirmReset.disabled=cancelReset.disabled=false
+  }
+}
+
+
+if(!ENDPOINT && globalThis.location?.hostname?.endsWith('.github.io')){
+  button.disabled=resetButton.disabled=true
+  statusLine.textContent='The organizer needs to connect the draw server before play opens.'
+}
+
+
+</script>
+</html>
+
+
+
+
+
