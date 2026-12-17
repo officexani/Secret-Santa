@@ -1,4 +1,4 @@
-const ENDPOINT = "";
+const ENDPOINT = "https://officexani-secret-santa-14.officexani.workers.dev";
 const participants = [
   'Aniruddha Mistry', 'Surajit Manna', 'Pritha Dutta', 'Madhabi Parui',
   'Priyanka Mahali', 'Susmita Mondal', 'Sarita Gazi', 'Priyanka Shaw',
