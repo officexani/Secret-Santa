@@ -154,6 +154,6 @@ document.querySelector('#resetForm').onsubmit=async e=>{
 
 
 if(!ENDPOINT && globalThis.location?.hostname?.endsWith('.github.io')){
-  field.disabled=button.disabled=resetButton.disabled=true
+  button.disabled=resetButton.disabled=true
   statusLine.textContent='The organizer needs to connect the draw server before play opens.'
 }
