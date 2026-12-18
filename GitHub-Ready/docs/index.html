@@ -2,6 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://officexani-secret-santa-14.officexani.workers.dev" crossorigin>
 <title>Secret Santa</title>
 <style>
 *{box-sizing:border-box}
@@ -92,6 +93,23 @@ select:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
 #hint:empty,small:empty,#played:empty{display:none}
 h1:has(+ #hint:empty){margin-bottom:24px}
 </style>
+<style>
+body:not(.playing) main{max-width:355px}
+body:not(.playing) main>svg{width:min(266px,70vw,36svh);filter:drop-shadow(0 10px 13px #7b431610)}
+body:not(.playing) #hostLink{transition:transform .22s ease,box-shadow .22s ease,background .22s;position:relative;overflow:hidden}
+body:not(.playing) #hostLink:focus-visible{outline:3px solid #bc791b;outline-offset:5px}
+body:not(.playing) #hostLink:active{opacity:1;transform:translateY(3px);box-shadow:0 1px #0a3326}
+body:not(.playing) #privacy{text-decoration:none;padding:12px;display:inline-block;margin:6px auto 0}
+@media(hover:hover){body:not(.playing) #hostLink:hover:not(:active){transform:translateY(-2px);box-shadow:0 6px #0a3326,0 15px 22px #18443217;background:#205d49}}
+@media(prefers-reduced-motion:no-preference){
+@keyframes unwrap{from{opacity:0;transform:translateY(15px) scale(.91) rotate(-5deg)}to{opacity:1;transform:none}}
+@keyframes hoverGift{50%{translate:0 -6px;rotate:1.4deg}}
+body:not(.playing) main>svg{animation:unwrap .64s cubic-bezier(.21,.9,.31,1.13) both,hoverGift 5s .7s ease-in-out infinite}
+body:not(.playing) footer{animation:arrive .5s .22s backwards}
+body:not(.playing) #hostLink:after{content:'';position:absolute;top:0;bottom:0;width:35%;left:-50%;background:linear-gradient(90deg,transparent,#ffffff2b,transparent);transform:skew(-25deg);animation:shine .9s .85s both}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+</style>
 <main>
 <svg viewBox="0 0 300 244" aria-hidden="true">
 <defs>
@@ -128,6 +146,8 @@ h1:has(+ #hint:empty){margin-bottom:24px}
 window.addEventListener('hashchange',()=>location.reload())
 if(location.hash.startsWith('#game=')){
  document.body.className='playing'
+ const style=document.createElement('link')
+ style.rel='stylesheet';style.href='https://officexani-secret-santa-14.officexani.workers.dev/motion.css';style.id='motionTheme';document.head.append(style)
  const message=document.querySelector('#hint')
  message.textContent='Opening your invitation…'
  import('https://officexani-secret-santa-14.officexani.workers.dev/play.js').catch(()=>message.textContent='Could not open this game. Try refreshing.')
