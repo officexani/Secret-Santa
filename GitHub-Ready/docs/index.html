@@ -10,8 +10,8 @@ main{width:min(360px,88vw);padding:24px 0}
 svg{width:290px;max-width:100%;display:block;margin:auto;overflow:visible}
 h1{font: bold clamp(42px,12vw,58px) Georgia;letter-spacing:-3px;margin:5px 0 10px}
 p,small{color:#546960}p{margin:0 0 28px}
-input,button{width:100%;font:inherit;border-radius:17px;padding:17px 20px}
-input{border:1px solid #ddd9cd;background:#fffdf9;outline-color:#296452;color:inherit}
+select,input,button{width:100%;font:inherit;border-radius:17px;padding:17px 20px}
+select,input{border:1px solid #ddd9cd;background:#fffdf9;outline-color:#296452;color:inherit}
 button{margin-top:12px;background:#174e3c;color:white;font-weight:650;border:none;box-shadow:0 4px #0a3326,0 9px 16px #163e331c;cursor:pointer}
 button:active{transform:translateY(3px);box-shadow:none}
 button:disabled{opacity:.7}
@@ -31,12 +31,6 @@ output{display:block;font:bold 34px Georgia;overflow-wrap:anywhere;color:#ae3129
 .won .winner{transform:scale(1.35);box-shadow:0 10px 18px #59350055}
 .won .rotor{opacity:.35;transition:.4s}
 @media(prefers-reduced-motion:reduce){.stage *{transition:none!important}}
-.picker{position:relative;text-align:left}
-.picker:after{content:"⌄";position:absolute;right:20px;top:12px;font-size:20px;pointer-events:none}
-#choices{max-height:min(32vh,240px);overflow:auto;background:#fffdf9;border:1px solid #ddd9cd;border-radius:15px;margin-top:5px;padding:5px;box-shadow:0 5px 12px #163e3310}
-#choices div{padding:10px 14px;border-radius:10px}
-[role=option]{cursor:pointer}
-[role=option]:hover,[aria-selected=true]{background:#e1efe6}
 button.quiet,button.quiet:active{background:none;color:#546960;box-shadow:none;font-size:14px;padding:10px;width:auto}
 button.quiet:hover{text-decoration:underline}
 dialog{width:min(390px,92vw);border:0;border-radius:24px;padding:26px;background:#fffdf6;color:#163e33;box-shadow:0 18px 60px #12271c40}
@@ -63,15 +57,11 @@ dialog p{margin-bottom:16px}
   body:not(:focus-within) .stage:not(.rolling):not(.won) svg{animation:bob 4s ease-in-out infinite}
   svg use{animation:twinkle 2s ease-in-out infinite alternate}
   svg use:nth-of-type(2){animation-delay:-1s}
-  .picker:after,button,input,[role=option]{transition:transform .18s,background-color .2s,box-shadow .2s}
-  .picker:has([aria-expanded=true]):after{transform:rotate(180deg)}
   input:focus{box-shadow:0 0 0 5px #29645214}
-  #choices:not([hidden]){transform-origin:top;animation:unfold .17s ease-out}
   button:not(.quiet):enabled:hover:not(:active){transform:translateY(-2px)}
   main>form button{position:relative;overflow:hidden}
   main>form button:disabled:after{content:'';position:absolute;inset:0 auto 0 -50%;width:33%;transform:skew(-20deg);background:linear-gradient(90deg,transparent,#ffffff35,transparent);animation:shine 1.15s infinite}
   output:not(:empty),dialog[open]{animation:reveal .4s ease-out}
-  #hideMatch{animation:arrive .36s .16s backwards}
   .won .spark{position:absolute;left:49%;top:44%;width:6px;height:10px;border-radius:2px;pointer-events:none;opacity:0;animation:scatter 1.15s .17s cubic-bezier(.12,.68,.32,1) both}
 }
 </style>
@@ -101,8 +91,8 @@ dialog p{margin-bottom:16px}
 <rect x="132" y="60" width="34" height="29" rx="12" fill="url(#gold)"/>
 </g></svg>
 <h1>Secret Santa</h1>
-<p id="hint">Enter your name to draw a gift recipient.</p>
-<form><div class="picker"><input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="choices" required maxlength="100" aria-label="Your full name" placeholder="Your full name" autocomplete="off"><div id="choices" role="listbox" aria-label="Participants" hidden></div></div><button><svg aria-hidden="true" style="display:inline-block;width:20px;vertical-align:middle;margin-right:8px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4"/></svg>Shuffle</button></form>
+<p id="hint">Choose your name to draw a gift recipient.</p>
+<form><select required aria-label="Your name"><option value="" disabled selected>Select your name</option></select><button><svg aria-hidden="true" style="display:inline-block;width:20px;vertical-align:middle;margin-right:8px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4"/></svg>Shuffle</button></form>
 <output aria-live="polite"></output>
 <small role="status"></small>
 <button id="reset" class="quiet" type="button">↻ Reset everyone</button>
@@ -116,7 +106,7 @@ dialog p{margin-bottom:16px}
 <button type="button" class="quiet" id="cancelReset" autofocus>Cancel</button>
 </form>
 </dialog>
-</main>
+<section style="border-top:1px solid #d7d6c9;margin-top:20px;text-align:left"><h2 style="font: bold 23px Georgia">Who’s played <span id="count" style="float:right;font:15px system-ui"></span></h2><ul id="played" style="padding:0;list-style:none;font-size:15px"></ul></section></main>
 <script>
 const ENDPOINT = "https://officexani-secret-santa-14.officexani.workers.dev";
 const participants = [
@@ -228,62 +218,12 @@ if(!reduced.matches){
 }
 
 </script><script>
-const form=document.querySelector('form'), field=form.querySelector('input'), button=form.querySelector('button'), statusLine=document.querySelector('small')
-const list=document.querySelector('#choices')
-let active=-1
-function closeList(){
-  list.hidden=true
-  active=-1
-  field.setAttribute('aria-expanded','false')
-  field.removeAttribute('aria-activedescendant')
-}
-function choose(name){
-  field.value=name
-  closeList()
-}
-function showList(){
-  closeList()
-  list.replaceChildren()
-  const matches=participants.filter(name=>key(name).includes(key(field.value)))
-  matches.forEach((name,i)=>{
-    const option=document.createElement('div')
-    option.id='person-'+i
-    option.setAttribute('role','option')
-    option.textContent=name
-    option.onmousedown=e=>e.preventDefault()
-    option.onclick=()=>choose(name)
-    list.append(option)
-  })
-  if(!matches.length)list.append('No matching names')
-  list.hidden=false
-  list.scrollTop=0
-  field.setAttribute('aria-expanded','true')
-}
-field.onfocus=field.onclick=field.oninput=showList
-document.addEventListener('click',e=>{if(!e.target.closest('.picker'))closeList()})
-field.addEventListener('keydown',e=>{if(e.key==='Tab')closeList()})
-field.onkeydown=e=>{
-  if(e.key==='Escape')return closeList()
-  if(e.key==='Enter'&&!list.hidden && (active>=0||list.children.length===1)){
-    e.preventDefault()
-    return choose(list.children[Math.max(0,active)].textContent)
-  }
-  if(!['ArrowUp','ArrowDown'].includes(e.key))return
-  e.preventDefault()
-  if(list.hidden)showList()
-  const n=list.children.length
-  if(!n)return
-  active=e.key==='ArrowDown'?(active+1)%n:(active<=0?n-1:active-1)
-  Array.from(list.children).forEach((item,i)=>item.setAttribute('aria-selected',i===active))
-  field.setAttribute('aria-activedescendant',list.children[active].id)
-  list.children[active].scrollIntoView({block:'nearest'})
-}
-statusLine.textContent=ENDPOINT?'One draw per name, browser and public IP.':'Local preview · Draws saved on this browser only'
+const form=document.querySelector('form'), field=form.querySelector('select'), button=form.querySelector('button'), statusLine=document.querySelector('small')
+for(const name of [...participants].sort((a,b)=>a.localeCompare(b,'en')))field.append(new Option(name,name))
+statusLine.textContent=ENDPOINT?'One draw only. Your name and device type will appear below.':'Local preview · Draws saved on this browser only'
 form.onsubmit=async event=>{
   event.preventDefault()
   if(button.disabled || !field.value.trim()) return
-  if(!participants.some(n=>key(n)===key(field.value))){statusLine.textContent='Select your full name from the list.';field.focus();showList();return}
-  closeList()
   resetButton.disabled=button.disabled=field.disabled=true
   spin()
   statusLine.textContent='Shuffling…'
@@ -311,12 +251,9 @@ form.onsubmit=async event=>{
     form.hidden=true
     document.querySelector('#hint').textContent='You’re buying a gift for'
     document.querySelector('output').textContent=result.recipient
-    statusLine.textContent='Draw locked · Keep it secret!'
-    const hide=document.createElement('button')
-    hide.id='hideMatch'
-    hide.textContent='Hide my match'
-    hide.onclick=()=>location.reload()
-    form.after(hide)
+    statusLine.textContent='Draw complete. Remember your match before closing.'
+    resetButton.hidden=true
+    refreshPlayers()
   }catch{
     statusLine.textContent='Couldn’t load your draw. Allow browser storage and retry in this browser.'
   }finally{
@@ -339,7 +276,6 @@ secret.hidden=!ENDPOINT
 secret.required=!!ENDPOINT
 if(!ENDPOINT)document.querySelector('#scope').textContent='This clears all preview pairs and locks in this browser. You can’t undo it.'
 resetButton.onclick=()=>{
-  closeList()
   warning.textContent=''
   modal.showModal()
 }
@@ -371,8 +307,9 @@ document.querySelector('#resetForm').onsubmit=async e=>{
     form.hidden=false
     field.value=''
     document.querySelector('output').textContent=''
-    document.querySelector('#hint').textContent='Enter your name to draw a gift recipient.'
-    document.querySelector('#hideMatch')?.remove()
+    document.querySelector('#hint').textContent='Choose your name to draw a gift recipient.'
+    resetButton.hidden=false
+    refreshPlayers()
     stopSpin(false)
     statusLine.textContent=ENDPOINT?'Everyone can draw again.':'Preview reset. You can draw again.'
   }catch{
@@ -388,6 +325,27 @@ if(!ENDPOINT && globalThis.location?.hostname?.endsWith('.github.io')){
   statusLine.textContent='The organizer needs to connect the draw server before play opens.'
 }
 
+</script>
+<script>
+async function refreshPlayers(){
+  const ul=document.querySelector('#played')
+  try{
+    const {played}=await (await fetch(ENDPOINT+'/played',{cache:'no-store'})).json()
+    document.querySelector('#count').textContent=played.length+' / '+participants.length
+    ul.replaceChildren()
+    for(const o of field.options)if(o.value)o.disabled=played.some(p=>p.name===o.value)
+    if(!played.length)ul.textContent='No draws yet.'
+    for(const p of played.sort((a,b)=>a.name.localeCompare(b.name))){
+      const row=document.createElement('li'), device=document.createElement('span')
+      row.style.cssText='display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #deddd4'
+      device.style.cssText='color:#546960;font-size:13px'
+      device.textContent=p.device
+      row.append(p.name,device);ul.append(row)
+    }
+  }catch{ul.textContent='Could not load participants.'}
+}
+refreshPlayers()
+setInterval(()=>{if(!document.hidden)refreshPlayers()},30000)
 </script>
 </html>
 
