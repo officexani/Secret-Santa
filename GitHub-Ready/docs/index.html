@@ -109,8 +109,8 @@ small{margin:18px auto 0;line-height:1.5;max-width:34ch}
 <rect x="132" y="60" width="34" height="29" rx="12" fill="url(#gold)"/>
 </g></svg>
 <h1>Secret Santa</h1>
-<p id="hint">Pick your name. You get one draw.</p>
-<form><select required aria-label="Your name"><option value="" disabled selected>Select your name</option></select><button><svg aria-hidden="true" style="display:inline-block;width:20px;vertical-align:middle;margin-right:8px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4"/></svg>Shuffle</button></form>
+<p hidden id="hint">Pick your name. You get one draw.</p>
+<form hidden><select required aria-label="Your name"><option value="" disabled selected>Select your name</option></select><button><svg aria-hidden="true" style="display:inline-block;width:20px;vertical-align:middle;margin-right:8px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4"/></svg>Shuffle</button></form>
 <output aria-live="polite"></output>
 <small role="status"></small>
 
@@ -267,11 +267,7 @@ form.onsubmit=async event=>{
     await delay
     stopSpin(true)
     if(!reduced.matches) await new Promise(resolve=>setTimeout(resolve,460))
-    form.hidden=true
-    document.querySelector('#hint').textContent='You’re buying a gift for'
-    document.querySelector('output').textContent=result.recipient
-    statusLine.textContent='Keep it secret! You won’t see this name again after you leave.'
-    resetButton.hidden=true
+    showMatch(result.recipient)
     refreshPlayers()
   }catch{
     statusLine.textContent='Couldn’t load your draw. Allow browser storage and retry in this browser.'
@@ -330,6 +326,7 @@ document.querySelector('#resetForm').onsubmit=async e=>{
     resetButton.hidden=false
     refreshPlayers()
     stopSpin(false)
+    hint.hidden=false
     statusLine.textContent=ENDPOINT?'Everyone can draw again.':'Preview reset. You can draw again.'
   }catch{
     warning.textContent='Couldn’t confirm the reset. Check your connection.'
@@ -373,6 +370,53 @@ async function refreshPlayers(){
 }
 refreshPlayers()
 setInterval(()=>{if(!document.hidden)refreshPlayers()},30000)
+</script>
+<script>
+const hint=document.querySelector('#hint')
+const matchOutput=document.querySelector('output')
+const firstHint=hint.textContent,firstStatus=statusLine.textContent
+let checking=false
+function showMatch(recipient){
+  form.hidden=true
+  hint.hidden=false
+  hint.textContent='You’re buying a gift for'
+  matchOutput.textContent=recipient
+  statusLine.textContent='Keep it secret! Reopen this link in this browser to see your match.'
+  resetButton.hidden=false
+  stopSpin(true)
+}
+function showPicker(){
+  hint.textContent=firstHint
+  hint.hidden=false
+  statusLine.textContent=firstStatus
+  matchOutput.textContent=''
+  field.value=''
+  form.hidden=false
+  stopSpin(false)
+}
+async function restoreMatch(){
+  if(checking||button.disabled||modal.open)return
+  checking=true
+  resetButton.disabled=true
+  try{
+    const token=localStorage.getItem('santa-browser:'+ENDPOINT)
+    if(!token||!ENDPOINT){showPicker();return}
+    if(!matchOutput.textContent)statusLine.textContent='Checking for your match…'
+    const response=await fetch(ENDPOINT+'/resume',{method:'POST',body:JSON.stringify({name:'',token}),signal:AbortSignal.timeout(12000)})
+    const data=await response.json()
+    if(!response.ok||!Object.hasOwn(data,'recipient'))throw Error()
+    if(data.recipient===null)showPicker()
+    else if(data.recipient!==matchOutput.textContent)showMatch(data.recipient)
+  }catch{
+    if(!matchOutput.textContent)statusLine.textContent='Couldn’t check your match. Allow browser storage and refresh to retry.'
+  }finally{
+    checking=false
+    resetButton.disabled=false
+  }
+}
+restoreMatch()
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+setInterval(()=>{if(!document.hidden&&form.hidden)restoreMatch()},30000)
 </script>
 </html>
 
