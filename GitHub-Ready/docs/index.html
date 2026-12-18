@@ -3,6 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://officexani-secret-santa-14.officexani.workers.dev" crossorigin>
+<script>
+if(!location.hash.startsWith('#game=')){
+ document.documentElement.style.display='none'
+ location.replace('https://officexani-secret-santa-14.officexani.workers.dev/admin')
+}
+</script>
 <title>Secret Santa</title>
 <style>
 *{box-sizing:border-box}
