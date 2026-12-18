@@ -220,7 +220,7 @@ if(!reduced.matches){
 </script><script>
 const form=document.querySelector('form'), field=form.querySelector('select'), button=form.querySelector('button'), statusLine=document.querySelector('small')
 for(const name of [...participants].sort((a,b)=>a.localeCompare(b,'en')))field.append(new Option(name,name))
-statusLine.textContent=ENDPOINT?'One draw only. Your name and device type will appear below.':'Local preview · Draws saved on this browser only'
+statusLine.textContent=ENDPOINT?'One draw only. Your name and device model or type will be public below.':'Local preview · Draws saved on this browser only'
 form.onsubmit=async event=>{
   event.preventDefault()
   if(button.disabled || !field.value.trim()) return
@@ -235,7 +235,7 @@ form.onsubmit=async event=>{
     localStorage.setItem(id,token)
     let result
     if(ENDPOINT){
-      const response=await fetch(ENDPOINT,{method:'POST',body:JSON.stringify({name,token}),signal:AbortSignal.timeout(20000)})
+      const response=await fetch(ENDPOINT,{method:'POST',body:JSON.stringify({name,token,model:await phoneModel()}),signal:AbortSignal.timeout(20000)})
       result=await response.json()
     }else{
 
@@ -253,6 +253,7 @@ form.onsubmit=async event=>{
     document.querySelector('output').textContent=result.recipient
     statusLine.textContent='Draw complete. Remember your match before closing.'
     resetButton.hidden=true
+    document.querySelector('#shareModel')?.remove()
     refreshPlayers()
   }catch{
     statusLine.textContent='Couldn’t load your draw. Allow browser storage and retry in this browser.'
@@ -327,6 +328,33 @@ if(!ENDPOINT && globalThis.location?.hostname?.endsWith('.github.io')){
 
 </script>
 <script>
+async function phoneModel(){
+  let model=''
+  try{model=(await navigator.userAgentData?.getHighEntropyValues(['model']))?.model?.trim()||''}catch{}
+  if(!model||model==='K')model=navigator.userAgent.match(/Android[^;)]*;\s*(?:[^;)]*;\s*)?([^;()]+?)\s+Build\//i)?.[1]?.trim()||''
+  return model==='K'?'':model
+}
+async function offerModel(){
+  let token
+  try{token=localStorage.getItem('santa-browser:'+ENDPOINT)}catch{return}
+  if(!token)return
+  const model=await phoneModel()
+  if(!model||form.hidden)return
+  const share=document.createElement('button')
+  share.type='button';share.className='quiet';share.id='shareModel'
+  share.textContent='Already played? Show '+model+' on the public list'
+  document.querySelector('#played').after(share)
+  share.onclick=async()=>{
+    share.disabled=true
+    try{
+      const res=await fetch(ENDPOINT+'/model',{method:'POST',body:JSON.stringify({name:'',token,model})})
+      const result=await res.json()
+      share.replaceWith(result.updated?'Model added.':'No eligible entry for this browser.')
+      refreshPlayers()
+    }catch{share.disabled=false}
+  }
+}
+offerModel()
 async function refreshPlayers(){
   const ul=document.querySelector('#played')
   try{
@@ -339,6 +367,7 @@ async function refreshPlayers(){
       const row=document.createElement('li'), device=document.createElement('span')
       row.style.cssText='display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #deddd4'
       device.style.cssText='color:#546960;font-size:13px'
+      device.style.maxWidth='46%';device.style.overflowWrap='anywhere';device.style.textAlign='right'
       device.textContent=p.device
       row.append(p.name,device);ul.append(row)
     }
