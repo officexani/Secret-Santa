@@ -82,6 +82,13 @@ small{margin:18px auto 0;line-height:1.5;max-width:34ch}
 #played span{font-weight:400}
 #reset{font-size:12px;color:#617168;margin:16px auto 0}
 @media(max-height:760px){.stage{width:185px}main{padding-top:12px}h1{font-size:44px}}
+/* Keep touch feedback inside the rounded controls. */
+select,button,button *{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+select,button{touch-action:manipulation}
+select:is(:active,:focus){border-color:#42765e;background-color:#f2f8ef;box-shadow:0 0 0 3px #29645224}
+button:enabled:active{filter:brightness(.91)}
+button.quiet:enabled:active{background:#174e3c12}
+select:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
 </style>
 <main>
 <svg viewBox="0 0 300 244" aria-hidden="true">
