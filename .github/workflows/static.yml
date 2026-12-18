@@ -33,11 +33,15 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      - name: Prepare public site
+        run: |
+          mkdir site
+          cp GitHub-Ready/docs/index.html site/index.html
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           # Only publish website files
-          path: './GitHub-Ready/docs'
+          path: './site'
       - name: Wait for the Pages artifact to be indexed
         run: sleep 15
       - name: Deploy to GitHub Pages
