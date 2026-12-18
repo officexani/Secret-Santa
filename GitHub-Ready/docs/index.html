@@ -89,6 +89,8 @@ select:is(:active,:focus){border-color:#42765e;background-color:#f2f8ef;box-shad
 button:enabled:active{filter:brightness(.91)}
 button.quiet:enabled:active{background:#174e3c12}
 select:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
+#hint:empty,small:empty,#played:empty{display:none}
+h1:has(+ #hint:empty){margin-bottom:24px}
 </style>
 <main>
 <svg viewBox="0 0 300 244" aria-hidden="true">
@@ -116,7 +118,7 @@ select:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
 <rect x="132" y="60" width="34" height="29" rx="12" fill="url(#gold)"/>
 </g></svg>
 <h1>Secret Santa</h1>
-<p hidden id="hint">Pick your name. You get one draw.</p>
+<p hidden id="hint"></p>
 <form hidden><select required aria-label="Your name"><option value="" disabled selected>Select your name</option></select><button><svg aria-hidden="true" style="display:inline-block;width:20px;vertical-align:middle;margin-right:8px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4"/></svg>Shuffle</button></form>
 <output aria-live="polite"></output>
 <small role="status"></small>
@@ -124,7 +126,7 @@ select:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
 <dialog aria-labelledby="resetTitle">
 <form id="resetForm">
 <h2 id="resetTitle">Reset everyone?</h2>
-<p id="scope">This clears every pair and unlocks all players. You can’t undo it.</p>
+<p id="scope">All matches will be erased. This can’t be undone.</p>
 <input type="password" id="secret" placeholder="Organizer secret" aria-label="Organizer secret" autocomplete="off">
 <div id="resetError" role="alert"></div>
 <button id="confirmReset">Reset everyone</button>
@@ -132,7 +134,7 @@ select:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
 </form>
 </dialog>
 <section id="roster"><h2>Who’s played <span id="count">…</span></h2><div id="meter" aria-hidden="true"><i></i></div><ul id="played"></ul></section>
-<button id="reset" class="quiet" type="button">Organizer · Reset everyone</button></main>
+<button id="reset" class="quiet" type="button">Reset everyone</button></main>
 <script>
 const ENDPOINT = "https://officexani-secret-santa-14.officexani.workers.dev";
 const participants = [
@@ -246,7 +248,7 @@ if(!reduced.matches){
 </script><script>
 const form=document.querySelector('form'), field=form.querySelector('select'), button=form.querySelector('button'), statusLine=document.querySelector('small')
 for(const name of [...participants].sort((a,b)=>a.localeCompare(b,'en')))field.append(new Option(name,name))
-statusLine.textContent=ENDPOINT?'Your name and device model appear publicly. Your match stays private.':'Local preview · Draws saved on this browser only'
+statusLine.textContent=ENDPOINT?'Your name and device model are public.':'Local preview · Draws saved on this browser only'
 form.onsubmit=async event=>{
   event.preventDefault()
   if(button.disabled || !field.value.trim()) return
@@ -277,7 +279,7 @@ form.onsubmit=async event=>{
     showMatch(result.recipient)
     refreshPlayers()
   }catch{
-    statusLine.textContent='Couldn’t load your draw. Allow browser storage and retry in this browser.'
+    statusLine.textContent='Couldn’t load your match. Please retry.'
   }finally{
     resetButton.disabled=button.disabled=field.disabled=false
     stopSpin(form.hidden)
@@ -329,14 +331,14 @@ document.querySelector('#resetForm').onsubmit=async e=>{
     form.hidden=false
     field.value=''
     document.querySelector('output').textContent=''
-    document.querySelector('#hint').textContent='Pick your name. You get one draw.'
+    document.querySelector('#hint').textContent=''
     resetButton.hidden=false
     refreshPlayers()
     stopSpin(false)
     hint.hidden=false
-    statusLine.textContent=ENDPOINT?'Everyone can draw again.':'Preview reset. You can draw again.'
+    statusLine.textContent=ENDPOINT?'Round reset.':'Preview reset. You can draw again.'
   }catch{
-    warning.textContent='Couldn’t confirm the reset. Check your connection.'
+    warning.textContent='Reset unconfirmed. Check your connection.'
   }finally{
     confirmReset.disabled=cancelReset.disabled=false
   }
@@ -364,7 +366,7 @@ async function refreshPlayers(){
     document.querySelector('#meter i').style.width=(100*played.length/participants.length)+'%'
     ul.replaceChildren()
     for(const o of field.options)if(o.value)o.disabled=played.some(p=>p.name===o.value)
-    if(!played.length)ul.textContent='Be the first to draw.'
+
     for(const p of played.sort((a,b)=>a.name.localeCompare(b.name))){
       const row=document.createElement('li'), device=document.createElement('span')
       row.style.cssText='display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #deddd4'
@@ -386,9 +388,9 @@ let checking=false
 function showMatch(recipient){
   form.hidden=true
   hint.hidden=false
-  hint.textContent='You’re buying a gift for'
+  hint.textContent='Your match'
   matchOutput.textContent=recipient
-  statusLine.textContent='Keep it secret! Reopen this link in this browser to see your match.'
+  statusLine.textContent=''
   resetButton.hidden=false
   stopSpin(true)
 }
@@ -408,7 +410,7 @@ async function restoreMatch(){
   try{
     const token=localStorage.getItem('santa-browser:'+ENDPOINT)
     if(!token||!ENDPOINT){showPicker();return}
-    if(!matchOutput.textContent)statusLine.textContent='Checking for your match…'
+    if(!matchOutput.textContent)statusLine.textContent='Loading…'
     const response=await fetch(ENDPOINT+'/resume',{method:'POST',body:JSON.stringify({name:'',token}),signal:AbortSignal.timeout(12000)})
     const data=await response.json()
     if(!response.ok||!Object.hasOwn(data,'recipient'))throw Error()
